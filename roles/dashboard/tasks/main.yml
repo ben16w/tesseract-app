@@ -5,24 +5,13 @@
     that:
       - dashboard_apps is not none
       - dashboard_admin_apps is not none
+      - dashboard_version is not none
 
 - name: Install unzip for installing Homer.
   ansible.builtin.package:
     name:
       - unzip
     update_cache: true
-
-- name: Download Homer archive.
-  ansible.builtin.get_url:
-    url: https://github.com/bastienwirtz/homer/releases/latest/download/homer.zip
-    dest: /tmp/homer.zip
-    mode: '0744'
-    owner: root
-    group: root
-  register: download_homer
-  retries: 5
-  delay: 10
-  until: download_homer is succeeded
 
 - name: Create Homer directory if it does not exist.
   ansible.builtin.file:
@@ -40,12 +29,51 @@
     group: root
     mode: '0755'
 
-- name: Extract Homer archive into /opt/homer/web.
-  ansible.builtin.unarchive:
-    src: /tmp/homer.zip
-    dest: /opt/homer/web
-    remote_src: true
-    creates: /opt/homer/web/index.html
+- name: Read installed Homer version.
+  ansible.builtin.slurp:
+    src: /opt/homer/VERSION
+  register: dashboard_installed_version
+  failed_when: false
+
+- name: Download and install Homer if required.
+  when: >-
+    dashboard_installed_version.content is not defined
+    or (dashboard_installed_version.content | b64decode | trim) != dashboard_version
+  notify: restart homer
+  block:
+    - name: Download Homer archive.
+      ansible.builtin.get_url:
+        url: "https://github.com/homer-dashboard/homer/releases/download/v{{ dashboard_version }}/homer.zip"
+        dest: /tmp/homer.zip
+        mode: '0644'
+        force: true
+      register: download_homer
+      retries: 5
+      delay: 10
+      until: download_homer is succeeded
+
+    - name: Remove existing Homer web frontend.
+      ansible.builtin.file:
+        path: /opt/homer/web
+        state: absent
+
+    - name: Recreate Homer web directory.
+      ansible.builtin.file:
+        path: /opt/homer/web
+        state: directory
+        mode: '0755'
+
+    - name: Extract Homer archive into /opt/homer/web.
+      ansible.builtin.unarchive:
+        src: /tmp/homer.zip
+        dest: /opt/homer/web
+        remote_src: true
+
+    - name: Record installed Homer version.
+      ansible.builtin.copy:
+        content: "{{ dashboard_version }}\n"
+        dest: /opt/homer/VERSION
+        mode: '0644'
 
 - name: Create Homer server.py file.
   notify: restart homer

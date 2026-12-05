@@ -25,3 +25,15 @@
           - "'http://cloud.example.com' in dashboard_config.content"
           - "'Syncthing' in dashboard_config.content"
           - "'Welcome!' in dashboard_config.content"
+
+    - name: Read installed Homer version.
+      ansible.builtin.slurp:
+        src: /opt/homer/VERSION
+      register: dashboard_version_file
+
+    - name: Assert Homer version matches configured version.
+      ansible.builtin.assert:
+        that:
+          - >-
+            (dashboard_version_file.content | b64decode | trim)
+            == dashboard_version

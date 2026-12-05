@@ -1,4 +1,5 @@
 ---
+dashboard_version: "26.11.4"
 dashboard_apps:
   - name: Nextcloud
     icon: nextcloud.png
