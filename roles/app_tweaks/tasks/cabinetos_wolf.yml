@@ -1,0 +1,6 @@
+---
+
+- name: Build the CabinetOS Wolf image.
+  ansible.builtin.command:
+    cmd: docker build -t {{ app_tweaks_wolf_cabinetos_image }} {{ app_tweaks_wolf_cabinetos_build_path }}
+  changed_when: false

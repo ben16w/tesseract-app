@@ -36,6 +36,11 @@
     file: wolf.yml
   when: app_tweaks_enable_wolf is true
 
+- name: Run tasks when CabinetOS on Wolf is enabled.
+  ansible.builtin.include_tasks:
+    file: cabinetos_wolf.yml
+  when: app_tweaks_wolf_cabinetos_enable is true
+
 - name: Run tasks when Transmission is enabled.
   ansible.builtin.include_tasks:
     file: transmission.yml
