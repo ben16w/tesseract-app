@@ -4,7 +4,7 @@ version: 1
 web:
   listen:
     port: {{ scrutiny_ui_port }}
-    host: 0.0.0.0
+    host: {{ scrutiny_listen_host }}
   database:
     location: /opt/scrutiny/config/scrutiny.db
   src:

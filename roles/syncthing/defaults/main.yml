@@ -3,6 +3,7 @@
 tesseract_username: ~
 syncthing_password: ~
 
+syncthing_listen_host: "0.0.0.0"
 syncthing_port: 8384
 
 syncthing_config_dir: "/home/{{ tesseract_username }}/.config/syncthing"

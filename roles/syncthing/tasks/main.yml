@@ -48,7 +48,7 @@
   ansible.builtin.lineinfile:
     path: "{{ syncthing_config_dir }}/config.xml"
     search_string: <address>127.0.0.1:8384</address>
-    line: "<address>0.0.0.0:{{ syncthing_port }}</address>"
+    line: "<address>{{ syncthing_listen_host }}:{{ syncthing_port }}</address>"
     owner: "{{ tesseract_username }}"
     group: "{{ tesseract_username }}"
     mode: '0600'
