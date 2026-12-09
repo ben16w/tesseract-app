@@ -1,0 +1,100 @@
+---
+
+- name: Template the Strata model prepare script.
+  ansible.builtin.template:
+    src: prepare-model.sh.j2
+    dest: /opt/strata/bin/prepare-model.sh
+    owner: "{{ tesseract_username }}"
+    group: "{{ tesseract_username }}"
+    mode: "0755"
+
+- name: Check whether the Strata run config already exists.
+  ansible.builtin.stat:
+    path: "/opt/strata/config/strata/strata-{{ strata_model | lower }}-{{ strata_pack | lower }}.json"
+  register: strata_run_config_stat
+
+- name: Download model files and create the Strata run config.
+  when: not strata_run_config_stat.stat.exists
+  become: true
+  become_user: "{{ tesseract_username }}"
+  environment:
+    HOME: "{{ tesseract_user_details.home }}"
+    PATH: "/opt/strata/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    XDG_DATA_HOME: /opt/strata
+    XDG_CONFIG_HOME: /opt/strata/config
+    STRATA_DATA_DIR: /opt/strata
+  block:
+    - name: Run strata launch to prepare the model.
+      ansible.builtin.command:
+        cmd: /opt/strata/bin/prepare-model.sh
+      async: 7200
+      poll: 15
+      changed_when: true
+
+    - name: Stop the background Strata launch so systemd can own the server.
+      ansible.builtin.command:
+        argv:
+          - /opt/strata/bin/strata
+          - launch
+          - --stop
+          - --preset
+          - tesseract
+      failed_when: false
+      changed_when: true
+
+- name: Ensure the Strata run config exists.
+  ansible.builtin.stat:
+    path: "/opt/strata/config/strata/strata-{{ strata_model | lower }}-{{ strata_pack | lower }}.json"
+  register: strata_run_config_stat
+
+- name: Fail when the Strata run config was not created.
+  ansible.builtin.assert:
+    that:
+      - strata_run_config_stat.stat.exists
+    fail_msg: >-
+      Expected run config at
+      /opt/strata/config/strata/strata-{{ strata_model | lower }}-{{ strata_pack | lower }}.json
+      after strata launch. Check strata_model / strata_pack and GPU/engine support.
+
+- name: Load the Strata run config.
+  ansible.builtin.slurp:
+    src: "/opt/strata/config/strata/strata-{{ strata_model | lower }}-{{ strata_pack | lower }}.json"
+  register: strata_run_config_slurp
+
+- name: Ensure lazy_load and idle_unload_s are set on the run config.
+  vars:
+    strata_run_config: "{{ strata_run_config_slurp.content | b64decode | from_json }}"
+    strata_run_config_updated: >-
+      {{
+        strata_run_config
+        | combine({
+            'lazy_load': strata_lazy_load | bool,
+            'idle_unload_s': strata_idle_unload | int
+          }, recursive=true)
+      }}
+  ansible.builtin.copy:
+    dest: "/opt/strata/config/strata/strata-{{ strata_model | lower }}-{{ strata_pack | lower }}.json"
+    content: "{{ strata_run_config_updated | to_nice_json }}\n"
+    owner: "{{ tesseract_username }}"
+    group: "{{ tesseract_username }}"
+    mode: "0644"
+  when: >-
+    (strata_run_config.lazy_load | default(none) != (strata_lazy_load | bool))
+    or (strata_run_config.idle_unload_s | default(none) != (strata_idle_unload | int))
+  notify: restart strata
+
+- name: Deploy the Strata systemd unit.
+  ansible.builtin.template:
+    src: strata.service.j2
+    dest: /etc/systemd/system/strata.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart strata
+
+- name: Start and enable the Strata service.
+  ansible.builtin.systemd:
+    name: strata
+    state: started
+    enabled: true
+    daemon_reload: true

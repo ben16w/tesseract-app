@@ -1,0 +1,88 @@
+---
+
+- name: Assert that all required inputs have been provided.
+  ansible.builtin.assert:
+    that:
+      - strata_version is not none
+      - strata_model is none or (strata_model | length > 0)
+      - strata_model is none or (strata_pack | length > 0)
+      - strata_listen_host | length > 0
+      - strata_vision is boolean
+      - strata_mtp is boolean
+      - strata_drafting is none or strata_drafting in ["auto", "mtp", "dflash2", "off"]
+
+- name: Ensure tesseract user exists.
+  register: tesseract_user_details
+  ansible.builtin.user:
+    name: "{{ tesseract_username }}"
+
+- name: Ensure required system packages are installed.
+  ansible.builtin.package:
+    name:
+      - curl
+      - ca-certificates
+      - tar
+      - coreutils
+    state: present
+    update_cache: true
+
+- name: Get current Strata version.
+  ansible.builtin.command:
+    cmd: /opt/strata/bin/strata --version
+  register: strata_current_version
+  failed_when: false
+  changed_when: false
+
+- name: Download and install Strata Terminal if required.
+  when: strata_version not in (strata_current_version.stdout | default(''))
+  block:
+    - name: Download the Strata installer script.
+      ansible.builtin.get_url:
+        url: "https://github.com/Niko1221/Strata/releases/download/v{{ strata_version }}/install.sh"
+        dest: /tmp/strata-install.sh
+        force: true
+        owner: root
+        group: root
+        mode: "0755"
+      register: download_strata_installer
+      retries: 5
+      delay: 10
+      until: download_strata_installer is succeeded
+
+    - name: Install Strata Terminal.
+      ansible.builtin.command:
+        cmd: /bin/sh /tmp/strata-install.sh
+      environment:
+        STRATA_FEED: "https://github.com/Niko1221/Strata/releases/download/v{{ strata_version }}"
+        STRATA_DATA_DIR: /opt/strata
+        STRATA_BIN_DIR: /opt/strata/bin
+      changed_when: true
+
+    - name: Ensure the Strata install is owned by the service user.
+      ansible.builtin.file:
+        path: /opt/strata
+        state: directory
+        owner: "{{ tesseract_username }}"
+        group: "{{ tesseract_username }}"
+        recurse: true
+
+- name: Ensure the Strata config directory exists.
+  ansible.builtin.file:
+    path: /opt/strata/config/strata
+    state: directory
+    owner: "{{ tesseract_username }}"
+    group: "{{ tesseract_username }}"
+    mode: "0755"
+
+- name: Template Strata run-defaults for lazy load and idle unload.
+  ansible.builtin.template:
+    src: run-defaults.json.j2
+    dest: /opt/strata/config/strata/run-defaults.json
+    owner: "{{ tesseract_username }}"
+    group: "{{ tesseract_username }}"
+    mode: "0644"
+
+- name: Prepare the Strata model and service.
+  when: strata_model is not none
+  ansible.builtin.include_tasks:
+    file: prepare_model.yml

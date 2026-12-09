@@ -1,0 +1,20 @@
+[Unit]
+Description=Strata LLM Service
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/opt/strata/bin/strata serve --profile /opt/strata/config/strata/strata-{{ strata_model | lower }}-{{ strata_pack | lower }}.json --port {{ strata_port }}
+User={{ tesseract_username }}
+Group={{ tesseract_username }}
+WorkingDirectory=/opt/strata
+Restart=always
+RestartSec=3
+Environment="HOME={{ tesseract_user_details.home }}"
+Environment="PATH=/opt/strata/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="XDG_DATA_HOME=/opt/strata"
+Environment="XDG_CONFIG_HOME=/opt/strata/config"
+Environment="STRATA_DATA_DIR=/opt/strata"
+
+[Install]
+WantedBy=default.target

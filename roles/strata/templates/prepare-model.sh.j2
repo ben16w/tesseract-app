@@ -1,0 +1,27 @@
+#!/bin/bash
+set -euo pipefail
+
+exec /opt/strata/bin/strata launch \
+  --family "{{ strata_model }}" \
+  --model "{{ strata_pack }}" \
+  --context "{{ strata_context }}" \
+  --kv "{{ strata_kv }}" \
+  --vision "{{ 'on' if (strata_vision | bool) else 'off' }}" \
+  --parallel "{{ strata_parallel }}" \
+  --mtp "{{ 'on' if (strata_mtp | bool) else 'off' }}" \
+  --host "{{ strata_listen_host }}" \
+  --port "{{ strata_port }}" \
+  --data-dir /opt/strata/models \
+  --save-preset tesseract \
+  --yes \
+  --no-tui \
+  --restart \
+  --set "idle-unload={{ strata_idle_unload }}" \
+{% if strata_drafting is not none %}
+  --drafting "{{ strata_drafting }}" \
+{% endif %}
+{% if strata_api_key is not none %}
+  --api-key "{{ strata_api_key }}"
+{% else %}
+  --no-api-key
+{% endif %}

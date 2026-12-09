@@ -1,0 +1,8 @@
+---
+
+- name: Reload systemd daemon and restart strata service
+  ansible.builtin.systemd:
+    name: strata
+    state: restarted
+    daemon_reload: true
+  listen: "restart strata"

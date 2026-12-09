@@ -1,0 +1,13 @@
+---
+- name: Verify
+  hosts: all
+  vars_files:
+    - ../../defaults/main.yml
+    - vars.yml
+  tasks:
+    - name: Check Strata version is correct.
+      ansible.builtin.command:
+        cmd: /opt/strata/bin/strata --version
+      register: strata_version_check
+      failed_when: strata_version not in strata_version_check.stdout
+      changed_when: false

@@ -1,0 +1,28 @@
+---
+
+tesseract_username: "tesseract"
+
+strata_version: ~
+# Example: strata_version: "0.2.29"
+
+strata_model: ~
+# Example: strata_model: "qwen4-35b-a3b"
+strata_pack: "compact"
+# Packs: compact | balanced | ultra
+
+strata_listen_host: "0.0.0.0"
+strata_port: 8080
+strata_api_key: ~
+# When unset, the server starts with --no-api-key.
+
+strata_lazy_load: true
+strata_idle_unload: 1200 # Seconds without requests before unloading.
+
+strata_context: "32k"
+strata_kv: "int8"
+# Options: int8 | q4_0 | k8v4 | fp16
+strata_parallel: 1
+strata_vision: false
+strata_mtp: true
+strata_drafting: ~
+# Options: auto | mtp | dflash2 | off
