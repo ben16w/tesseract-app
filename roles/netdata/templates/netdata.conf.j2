@@ -5,7 +5,7 @@
 # http://localhost:{{ netdata_port }}/netdata.conf
 
 [web]
-	bind to = *
+	bind to = {{ netdata_listen_host }}
 	default port = {{ netdata_port }}
 
 [db]

@@ -6,6 +6,7 @@ tesseract_email_password: ~
 
 netdata_emails_disabled: false
 netdata_email_severity: critical
+netdata_listen_host: "*"
 netdata_port: 19999
 netdata_update_every: 5
 netdata_docker_down_exclude: []
