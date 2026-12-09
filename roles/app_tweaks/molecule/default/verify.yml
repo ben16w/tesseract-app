@@ -17,3 +17,16 @@
         path: /usr/local/bin/gitea-mcp
       register: gitea_mcp_binary
       failed_when: not gitea_mcp_binary.stat.exists
+
+    - name: Verify Wolf runtime cleanup script is installed.
+      ansible.builtin.stat:
+        path: "{{ app_tweaks_scripts_path }}/wolf-runtime-cleanup.sh"
+      register: wolf_runtime_cleanup
+      failed_when: not wolf_runtime_cleanup.stat.exists
+
+    - name: Verify Wolf runtime cleanup cron job exists.
+      ansible.builtin.command:
+        cmd: crontab -l
+      register: wolf_crontab
+      changed_when: false
+      failed_when: "'Wolf runtime cleanup' not in wolf_crontab.stdout"

@@ -37,3 +37,25 @@
   ansible.builtin.command:
     cmd: udevadm settle
   changed_when: false
+
+- name: Create scripts directory if it does not exist.
+  ansible.builtin.file:
+    path: "{{ app_tweaks_scripts_path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0775'
+
+- name: Install Wolf runtime cleanup script.
+  ansible.builtin.template:
+    src: wolf-runtime-cleanup.sh.j2
+    dest: "{{ app_tweaks_scripts_path }}/wolf-runtime-cleanup.sh"
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Add cron job for Wolf runtime cleanup.
+  ansible.builtin.cron:
+    name: "Wolf runtime cleanup."
+    minute: "*"
+    job: "bash {{ app_tweaks_scripts_path }}/wolf-runtime-cleanup.sh"

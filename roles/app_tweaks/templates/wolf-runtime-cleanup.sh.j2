@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Remove Docker-created sticky dirs under Wolf's XDG_RUNTIME_DIR.
+# Session containers bind-mount pulse/wayland sockets; if those sockets are
+# missing, Docker creates host directories instead, and Wolf's startup then
+# dies on `rm -f .../pulse-socket`.
+
+set -euo pipefail
+
+RUNTIME_DIR="${WOLF_XDG_RUNTIME_DIR:-/run/user/wolf}"
+
+if [[ ! -d "${RUNTIME_DIR}" ]]; then
+  exit 0
+fi
+
+find "${RUNTIME_DIR}" -mindepth 1 -maxdepth 1 \
+  \( -name 'pulse-socket' -o -name 'wayland-*' \) -type d -exec rm -rf {} +
